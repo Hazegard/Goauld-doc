@@ -4,15 +4,24 @@ description: Remote agent upgrading via SSH
 weight: 23
 ---
 
-## Remote agent upgrading
-
 `tealc update [AGENT_NAME] [BINARY_PATH]` sends a new agent binary to a connected agent and instructs it to restart with the new version. This allows you to upgrade agents in place without manual intervention.
 
+## Before you update
+
+- Confirm that the binary matches the target operating system and architecture.
+- Keep the previous binary available so it can be restored manually if the new agent does not reconnect.
+- Check that the agent is online and that an SSH session can be opened.
+- Use a test agent before updating a larger deployment.
+
+## Quick usage
+
 ```bash
-tealc update [AGENT_NAME] [BINARY_PATH]
+tealc update AGENT_NAME BINARY_PATH
 ```
 
 The client transfers the binary over SSH, waits for the agent's receipt confirmation, and the agent then restarts with the uploaded binary.
+
+After the command returns, verify the new version with `tealc list` or the TUI. An update is not complete until the agent reconnects and is reachable.
 
 ## Example
 
@@ -24,30 +33,18 @@ tealc update production-001 ./goauld-agent-linux-amd64
 tealc update target-machine /opt/binaries/goauld-agent-v2.0
 ```
 
-## Flags
+## Options
 
-```bash
-  -h, --help                                 Show context-sensitive help.
-  -s, --server=""                            HTTP server address to connect to ($TEALC_SERVER).
-  -S, --ssh-server=""                        SSH server address to connect to ($TEALC_SSH_SERVER).
-      --[no-]ws                              Tunnel SSH traffic over a WebSocket to --server instead of a raw TCP connection to --ssh-server ($TEALC_WS).
-      --access-token=""                      Access token for the /manage/ API endpoint ($TEALC_ACCESS_TOKEN).
-      --admin-token=""                       Admin token for the /admin/ API endpoint ($TEALC_ADMIN_TOKEN).
-  -q, --quiet                                Suppress all log output ($TEALC_QUIET).
-  -v, --verbose                              Increase log verbosity. Repeat for more detail ($TEALC_VERBOSE).
-  -k, --insecure                             Allow insecure connections (skip TLS certificate verification) ($TEALC_INSECURE).
-  -V, --version                              Display version information and exit ($TEALC_VERSION).
-      --generate-config                      Generate a configuration file based on the current options ($TEALC_GENERATE_CONFIG).
-  -c, --config-file=""                       Path to configuration file ($TEALC_CONFIG_FILE).
-  -P, --password=""                          Agent static password ($TEALC_PASSWORD).
-  -Q, --prompt                               Prompt for the agent's static password ($TEALC_PROMPT).
-      --[no-]save-password                   Save the prompted password in the configuration file ($TEALC_SAVE_PASSWORD).
-  -M, --control-master                       Enable SSH control master to reuse the SSH connection ($TEALC_CONTROL_MASTER).
-      --wait-timeout=SECONDS                 Seconds to wait for agent to come online (negative or 0 = indefinite, positive = wait N seconds) ($TEALC_WAIT_TIMEOUT).
-```
+Update uses the common client connection options documented in the [configuration reference]({{< ref "08-reference/01-configuration" >}}), including `--server`, `--access-token`, `--password`, and `--wait-timeout`.
 
 > [!NOTE]
+>
 > The agent must be online and reachable via SSH for the upgrade to succeed. If the agent is not currently connected, you can use `--wait-timeout` to wait for it to come online before attempting the upgrade.
 
 > [!NOTE]
+>
 > If the agent has a static password configured, you will be prompted for it unless the password is cached via `--save-password` or explicitly provided with `-P`.
+
+## Failure and rollback
+
+The update is not transactional from the operator's perspective. If the new binary cannot start or reconnect, Goauld cannot automatically reach that agent to restore the previous binary. Keep an approved out-of-band recovery method and the previous binary available for important targets.

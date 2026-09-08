@@ -1,24 +1,28 @@
 ---
 title: Compilation
 description: Goauld component compilation
-weight: 2
+weight: 3
 ---
 
+Goauld can build the server, client, full agent, agent stager, and Windows DLL from the same source tree. For normal agent builds, use `tealc compile`; use direct Go compilation or the build wrapper when developing Goauld itself.
 
-Some components require specific Go build tags:
-- `client`: `-tags client`
-- `agent-mini`: `-tags mini`
-- `agent-dll`: `-tags dll`
+## Recommended workflow
 
-> [!NOTE]
-> `client` is required, not stylistic: it's the only build variant that embeds the full source tree used by `tealc compile` to build agents/servers on demand. Without it, `tealc compile` builds successfully but fails at runtime because there is no embedded source to compile from.
+With a client binary built using the `client` build tag, compile the required component with:
 
-> [!NOTE]
-> `agent-mini` is a small stager that fetches and executes the full agent at runtime.
->
-> On connection, it downloads the full agent binary from the server over the encrypted control channel (in chunks), then runs it locally. This provides a second delivery path separate from the `/binaries/` download directory (see [server/agent downloading]({{< ref "03-server/05-agent_downloading" >}})).
+```bash
+tealc compile --id COMPONENT
+```
 
-The project can also be built using GoReleaser.
+Valid component IDs are `client`, `server`, `agent`, `agent-mini`, and `agent.dll`.
+
+For example, compile a Windows AMD64 agent with:
+
+```bash
+tealc compile --id agent --goos windows --goarch amd64
+```
+
+`tealc compile` handles compile-time configuration and writes its output below `output/`. See [Compile agent]({{< ref "04-client/12-compilation" >}}) for build variables and agent-specific options.
 
 ## Optional build dependencies
 
@@ -26,61 +30,78 @@ The project can also be built using GoReleaser.
 - `upx` for binary compression [https://github.com/upx/upx](https://github.com/upx/upx)
 - `goreleaser` for automated builds [https://github.com/goreleaser/goreleaser](https://github.com/goreleaser/goreleaser)
 
+The project can also be built using GoReleaser.
+
+## Build tags
+
+Some component variants require a Go build tag:
+
+- `client`: `-tags client`
+- `agent-mini`: `-tags mini`
+- `agent-dll`: `-tags dll`
+
+> [!IMPORTANT]
+>
+> The `client` tag embeds the source tree that `tealc compile` uses to build components on demand. A client built without this tag can start normally, but `tealc compile` fails because the embedded source is unavailable.
+
+> [!NOTE]
+>
+> `agent-mini` is a small stager that downloads the full agent from the server over the encrypted control channel and executes it. This is separate from the `/binaries/` endpoint described in [Agent downloading]({{< ref "03-server/05-agent_downloading" >}}).
 
 ## Agent
 
-There are three ways to compile the agent. **Use the client CLI for most situations** as it handles compile-time configuration automatically.
-
-### Using the client CLI (Recommended)
-```bash
-tealc compile --id agent --goarch amd64 --goos windows
-```
-Use this method to customize agent behavior with compile-time variables (see [general/variables]({{< ref "01-general/03-variables" >}})).
+Use `tealc compile` for normal agent builds. The following source-build methods are useful during development.
 
 ### Direct compilation
+
 ```bash
 go build -o goauld ./agent
 ```
+
 Use this for simple builds without customization.
 
 ### Using the wrapper script
+
 ```bash
 go run ./scripts/build/ --id agent --goos windows --goarch amd64 --no-seed --gen-age-key=false --gen-access-token=false
 ```
+
 Use this for fine-grained control over build parameters.
 
 ### Building as a Windows DLL
 
-A DLL (Dynamic Link Library) can be loaded by other processes, useful for evasion scenarios. Build with the `dll` tag to create a loadable library instead of a standalone executable. This requires CGO and the `c-shared` build mode.
+A DLL can be loaded by another process instead of executed as a standalone binary. This build requires CGO and the `c-shared` build mode.
 
 ```bash
 go build -tags dll -buildmode=c-shared -o goauld.dll ./agent
 ```
 
-Using the client CLI, this corresponds to the `agent.dll` id (see [Compile using the client](#compile-using-the-client-recommended) below).
+With `tealc compile`, use `--id agent.dll`.
 
 ## Server
+
 ### Direct compilation
+
 ```bash
 go build -o goauld_server ./server
 ```
+
 ### Using the wrapper script
+
 ```bash
 go run ./scripts/build/ --gen-age-key=false --gen-access-token=false --id server --goos linux --goarch amd64 -vvv
 ```
 
 ## Client
+
 ### Direct compilation
+
 ```bash
 go build -tags client -o tealc ./client
 ```
+
 ### Using the wrapper script
+
 ```bash
 go run ./scripts/build/ --gen-age-key=false --gen-access-token=false --id client --goos linux --goarch amd64 -vvv
-```
-
-### Compile using the client (recommended)
-
-```bash
-tealc compile --id [client|server|agent|agent-mini|agent.dll]
 ```

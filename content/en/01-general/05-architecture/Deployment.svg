@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">Goauld multi-machine deployment topology</title>
+  <desc id="desc">An operator workstation connects to a public Goauld server. A target machine initiates separate outbound Socket.IO control and SSH data paths to that server.</desc>
+  <style>
+    :root{color-scheme:light dark}.bg{fill:#f7f9fc}.card{fill:#fff;stroke:#9aa9ba;stroke-width:2}.server{fill:#e6f4ea;stroke:#238636;stroke-width:3}.title{font:700 24px sans-serif;fill:#17202a}.text{font:16px sans-serif;fill:#344454}.muted{font:14px sans-serif;fill:#617284}.pill{fill:#e8eef5}.pilltext{font:700 14px sans-serif;fill:#31506d}.line{stroke:#315b82;stroke-width:4;fill:none;marker-end:url(#arrow)}.control{stroke:#7b3f98;stroke-width:4;fill:none;marker-end:url(#controlArrow)}.data{stroke:#238636;stroke-width:4;fill:none;marker-end:url(#dataArrow)}.controltext{font:700 14px sans-serif;fill:#63327e}.datatext{font:700 14px sans-serif;fill:#1f6e32}
+    @media(prefers-color-scheme:dark){.bg{fill:#151a21}.card{fill:#202832;stroke:#738496}.server{fill:#172d20;stroke:#56d364}.title,.text{fill:#f0f6fc}.muted{fill:#b3c0cc}.pill{fill:#293849}.pilltext{fill:#b9d7f2}.controltext{fill:#d8b4ef}.datatext{fill:#9be9a8}}
+  </style>
+  <defs><marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0L12 6L0 12z" fill="#315b82"/></marker><marker id="controlArrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0L12 6L0 12z" fill="#7b3f98"/></marker><marker id="dataArrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0L12 6L0 12z" fill="#238636"/></marker></defs>
+  <rect class="bg" width="1200" height="520" rx="20"/>
+  <text class="title" x="60" y="62">Three machines, two brokered paths</text>
+  <text class="muted" x="60" y="91">In normal brokered mode, the agent needs outbound access only; agent binding is the exception.</text>
+  <rect class="card" x="60" y="170" width="285" height="190" rx="18"/>
+  <rect class="pill" x="84" y="194" width="105" height="30" rx="15"/><text class="pilltext" x="136" y="215" text-anchor="middle">OPERATOR</text>
+  <text class="title" x="84" y="265">Workstation</text><text class="text" x="84" y="298">tealc and TUI</text><text class="text" x="84" y="326">HTTP API + SSH client</text>
+  <rect class="server" x="458" y="140" width="285" height="250" rx="18"/>
+  <rect class="pill" x="482" y="164" width="100" height="30" rx="15"/><text class="pilltext" x="532" y="185" text-anchor="middle">BROKER</text>
+  <text class="title" x="482" y="238">Goauld server</text><text class="text" x="482" y="271">agent registry</text><text class="text" x="482" y="299">management API</text><text class="text" x="482" y="327">SSH and transport listeners</text><text class="muted" x="482" y="359">publicly reachable</text>
+  <rect class="card" x="855" y="170" width="285" height="190" rx="18"/>
+  <rect class="pill" x="879" y="194" width="85" height="30" rx="15"/><text class="pilltext" x="921" y="215" text-anchor="middle">TARGET</text>
+  <text class="title" x="879" y="265">Target machine</text><text class="text" x="879" y="298">Goauld agent</text><text class="text" x="879" y="326">outbound control + data</text>
+  <path class="line" d="M345 255H448"/><text class="muted" x="396" y="235" text-anchor="middle">operator request</text>
+  <path class="control" d="M855 245H753"/><text class="controltext" x="804" y="226" text-anchor="middle">control</text>
+  <path class="data" d="M855 305H753"/><text class="datatext" x="804" y="332" text-anchor="middle">SSH data</text>
+  <rect class="pill" x="120" y="440" width="430" height="42" rx="21"/><text class="pilltext" x="335" y="467" text-anchor="middle">Socket.IO control · HTTP · WebSocket · DNS</text>
+  <rect class="pill" x="570" y="440" width="510" height="42" rx="21"/><text class="pilltext" x="825" y="467" text-anchor="middle">SSH data · direct · TLS · WS · HTTP · DNS · QUIC</text>
+</svg>

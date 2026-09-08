@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Goauld control and data flow</title>
+  <desc id="desc">The server brokers control messages and data channels between the operator client and the agent.</desc>
+  <style>
+    :root{color-scheme:light dark}.bg{fill:#f7f9fc}.card{fill:#fff;stroke:#9aa9ba;stroke-width:2}.title{font:700 24px sans-serif;fill:#17202a}.text{font:16px sans-serif;fill:#344454}.muted{font:14px sans-serif;fill:#617284}.control{stroke:#7b3f98;stroke-width:5;fill:none;marker-end:url(#purple)}.data{stroke:#238636;stroke-width:5;fill:none;marker-end:url(#green)}.label{font:700 15px sans-serif}.controltext{fill:#63327e}.datatext{fill:#1f6e32}
+    @media(prefers-color-scheme:dark){.bg{fill:#151a21}.card{fill:#202832;stroke:#738496}.title,.text{fill:#f0f6fc}.muted{fill:#b3c0cc}.controltext{fill:#d8b4ef}.datatext{fill:#9be9a8}}
+  </style>
+  <defs><marker id="purple" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L16 8L0 16z" fill="#7b3f98"/></marker><marker id="green" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto-start-reverse"><path d="M0 0L16 8L0 16z" fill="#238636"/></marker></defs>
+  <rect class="bg" width="1200" height="560" rx="20"/>
+  <text class="title" x="60" y="62">One control path, many data services</text>
+  <text class="muted" x="60" y="91">Control traffic keeps the connection alive; data channels carry the operator's work.</text>
+  <rect class="card" x="60" y="180" width="245" height="125" rx="18"/><text class="title" x="90" y="225">tealc</text><text class="text" x="90" y="258">SSH / API request</text><text class="muted" x="90" y="284">operator workstation</text>
+  <rect class="card" x="477" y="145" width="245" height="195" rx="18"/><text class="title" x="507" y="195">Server broker</text><text class="text" x="507" y="230">authenticate</text><text class="text" x="507" y="258">route</text><text class="text" x="507" y="286">measure and observe</text>
+  <rect class="card" x="895" y="180" width="245" height="125" rx="18"/><text class="title" x="925" y="225">Agent</text><text class="text" x="925" y="258">SSH services</text><text class="muted" x="925" y="284">target machine</text>
+  <path class="control" d="M722 190H885"/><text class="label controltext" x="803" y="116" text-anchor="middle">Socket.IO control</text><text class="muted" x="803" y="140" text-anchor="middle">HTTP polling · WebSocket · DNS</text>
+  <path class="control" d="M895 295H732"/>
+  <path class="data" d="M305 270C370 385 430 385 477 300" marker-start="url(#green)"/>
+  <path class="data" d="M722 300C770 385 835 385 895 270" marker-start="url(#green)"/>
+  <text class="label datatext" x="600" y="440" text-anchor="middle">SSH data channels pass through the server broker</text><text class="muted" x="600" y="466" text-anchor="middle">shell · SFTP · rsync · rclone · proxies · forwards · WireGuard</text><text class="muted" x="600" y="490" text-anchor="middle">direct SSH · TLS · WebSocket · HTTP · DNS · QUIC</text>
+</svg>

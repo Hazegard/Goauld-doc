@@ -4,10 +4,35 @@ description: Goauld server deployment
 weight: 2
 ---
 
+This guide covers a production-style server deployment, including TLS, optional transports, persistence, access control, and Docker.
+
+## Before you start
+
+Prepare:
+
+- a public DNS name for the server;
+- the server age private key;
+- separate access and admin tokens;
+- the operator IP address or CIDR; and
+- certificates, or a domain that can use the server's certificate automation.
+
+For a first end-to-end deployment, use the [multi-machine Quick Start]({{< ref "01-general/01-quick_start" >}}). Use this page when you need the full deployment configuration.
+
 > [!NOTE]
+>
 > IP allowlisting (`--allowed-ips`) can work correctly behind a reverse proxy via `--trusted-proxies` (see [Reverse proxy support]({{< ref "03-server/03-access_control" >}}#reverse-proxy-support) in Access control). This covers the `/admin/`, `/manage/`, and `/ssh-ws/` HTTP endpoints. Raw-SSH password authentication and SSH local port forwarding always see the TCP peer address, so a proxied raw SSH listener is not supported.
 
-## Docker compose example
+## Docker Compose deployment
+
+Create every bind-mount source before starting Compose. With short volume syntax, Docker can otherwise create a directory where Goauld expects a file.
+
+```bash
+mkdir -p certmagic binaries
+touch Goauld.db server_config.yaml
+chmod 600 Goauld.db server_config.yaml
+```
+
+Populate `server_config.yaml` with the configuration described below, then use this Compose file:
 
 ```yaml
 services:
@@ -20,11 +45,11 @@ services:
     container_name: server
     image: goauld_server
     ports:
-      - "X.X.X.X:53:53/udp"
-      - "X.X.X.X:80:80"
-      - "X.X.X.X:443:443"
-      - "X.X.X.X:443:443/udp" # QUIC transport
-      - "X.X.X.X:2222:2222"
+      - 'X.X.X.X:53:53/udp'
+      - 'X.X.X.X:80:80'
+      - 'X.X.X.X:443:443'
+      - 'X.X.X.X:443:443/udp' # QUIC transport
+      - 'X.X.X.X:2222:2222'
     volumes:
       - ./certmagic:/root/.local/share/certmagic # certmagic: Let's Encrypt certificate cache, persist across restarts
       - ./Goauld.db:/app/Goauld.db
@@ -33,30 +58,34 @@ services:
 ```
 
 > [!NOTE]
+>
 > The SSH port mapping above must match your `sshd-listen-addr` value (`:2222` by default).
 
-## Server identity
+## Server identity and secrets
 
 The server needs an Age private key; it is the only strictly required setting.
 
 - `--age-private-key`: the Age private key used by the server. The agents are compiled with the matching public key (`--age-public-key`), and a mismatch means agents cannot register.
 
 > [!WARNING]
+>
 > Treat this key as a secret. Anything holding it can impersonate the server to every agent built against its public key.
 
-## Configuration file example
+## Configuration
+
+The following example enables the common secure listeners. Disable transports that are not needed in your network and keep the database and certificate cache on persistent storage.
 
 ```yaml
 # Age private key used by the server.
-age-private-key: ""
+age-private-key: ''
 
 # Domains used to serve HTTP and WebSocket traffic.
 http-domain:
-- www.example.com
+  - www.example.com
 
 # Domains used to serve raw TLS traffic (SSH over TLS).
 tls-domain:
-- app.example.com
+  - app.example.com
 
 # Domain used to serve DNS-based traffic (SSH over DNS).
 dns-domain: t.example.com
@@ -80,10 +109,10 @@ quic-listen-addr: :443
 tls: true
 
 # Path to the TLS private key file.
-tls-key: ""
+tls-key: ''
 
 # Path to the TLS certificate file.
-tls-cert: ""
+tls-cert: ''
 
 # Email used when generating Let's Encrypt certificates.
 letsencrypt-email: mail@example.com
@@ -104,8 +133,8 @@ db-file-name: Goauld.db
 # Individual IPs and CIDR ranges are both supported, and this list is fail-closed:
 # an empty list denies everyone, on all access paths (see 03-server/03-access_control#ip-allowlisting).
 allowed-ips:
-- 127.0.0.1
-- 192.168.1.0/24
+  - 127.0.0.1
+  - 192.168.1.0/24
 
 # List of reverse-proxy/load-balancer IP addresses or CIDR ranges trusted to set X-Forwarded-For.
 # Only set this when Goauld is deployed behind a reverse proxy: must include the proxy's own IP/CIDR.
@@ -122,17 +151,31 @@ ssh-websocket: false
 
 # Access token required for the /manage/ API endpoint and /ssh-ws/ when enabled.
 access-token:
-- EXAMPLE_TOKEN
+  - ACCESS_TOKEN_REPLACE_ME
 
 # Admin token required for the /admin/ API endpoint.
 admin-token:
-- EXAMPLE_TOKEN
+  - ADMIN_TOKEN_REPLACE_ME
 
 # HTTP Basic Auth credentials required to access the binaries endpoint.
 binaries-basic-auth: username:password
 
 # Filesystem path where agent binaries are stored.
 binaries-path: ./binaries
+```
+
+## Verify the deployment
+
+After starting the server, run the transport checks in the [healthcheck guide]({{< ref "03-server/04-healthcheck" >}}). From the operator workstation, verify the API and agent list with:
+
+```bash
+tealc list
+```
+
+Expected result:
+
+```text
+TODO_PLACEHOLDER_HERE
 ```
 
 ## Reloading TLS certificates and domains
@@ -144,6 +187,7 @@ kill -HUP [SERVER_PID]
 ```
 
 > [!NOTE]
+>
 > SIGHUP reload only applies when TLS is enabled (`--tls`). If the server runs with `--no-tls`, SIGHUP has no effect.
 
 **With a custom certificate** (`--tls-cert`/`--tls-key`): The certificate and key files are reloaded from disk.

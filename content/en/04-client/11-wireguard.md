@@ -4,59 +4,73 @@ description: Goauld client WireGuard TUN interface
 weight: 11
 ---
 
-See [agent/wireguard]({{< ref "02-agent/04-wireguard" >}})
+The client can create a WireGuard TUN interface for TCP, UDP, and ICMP traffic through an agent without relying on a SOCKS proxy. The agent must have WireGuard enabled; see [Agent WireGuard]({{< ref "02-agent/04-wireguard" >}}).
 
-A TUN interface is available to the client.
+## Prerequisites
 
-The TUN interface is a WireGuard VPN that allows TCP, UDP, and ICMP (ping only) traffic from the agent without relying on a SOCKS proxy.
+- Enable `wg-enabled` on the agent.
+- Install `wg-quick` on Linux or macOS, or WireGuard on Windows.
+- Confirm that the client can connect to the agent.
 
-> [!NOTE]
-> The `--loopback` flag uses the special address range `240.0.0.0/8`, which is translated into `127.0.0.0/8` on the agent. This enables WireGuard clients to access the agent's loopback network (localhost services).
+## Quick usage
 
-## How to use
-
-1. Generate the WireGuard configuration and add it to the configuration file:
+Generate a client key pair:
 
 ```bash
 tealc wireguard generate
 ```
 
-The content looks like:
-```yaml
-wg-public-key: yIBaM2WHj9gDcxRxIFtvKrxj6jrosjYsaP34i7BkJ2A=
-wg-private-key: dPu5bpPpZLDi4t40iHDz+KCkIh0za32Jz+uxNdVth0Q=
-wg-ip: 100.125.104.221
-```
+Add the printed `wg-public-key`, `wg-private-key`, and `wg-ip` values to the client configuration, then start the interface:
 
-2. Start the WireGuard interface
 ```bash
-tealc wireguard start [AGENT_NAME]
+tealc wireguard start AGENT_NAME
 ```
 
-> [!NOTE]
-> It requires `wg-quick` on Linux and macOS, and `wireguard` on Windows. On Linux and macOS, `tealc` runs `wg-quick` via `sudo`; make sure `sudo` is usable non-interactively (e.g. passwordless for this command), or the process will hang waiting for a password prompt. No elevation is used on Windows.
+Verify the interface with the operating system's network tools, then test a known address reachable from the agent. `tealc wireguard start` remains in the foreground while the interface is active. Press Ctrl-C to stop the command; `tealc` then tears down the WireGuard interface automatically.
 
 > [!NOTE]
-> Configuration file naming: Agent names are truncated to 15 characters with "@" replaced by "_".
+>
+> The `--loopback` flag uses the special address range `240.0.0.0/8`, which is translated into `127.0.0.0/8` on the agent. This enables WireGuard clients to access the agent's loopback network (localhost services).
+
+## Generated configuration
+
+`tealc wireguard generate` prints values like these for you to add to `tealc.yaml`:
+
+```yaml
+wireguard:
+  start:
+    wg-public-key: yIBaM2WHj9gDcxRxIFtvKrxj6jrosjYsaP34i7BkJ2A=
+    wg-private-key: dPu5bpPpZLDi4t40iHDz+KCkIh0za32Jz+uxNdVth0Q=
+    wg-ip: 100.125.104.221
+```
+
+The displayed keys are examples only. Generate a new key pair for each operator workstation and do not commit the private key. These values are persistent client settings stored in `tealc.yaml`.
 
 > [!NOTE]
-> Configuration location: `[OS user cache dir]/tealc/[transformed-name].conf`
-> - macOS example: `~/Library/Caches/tealc/user_host.conf`
-> - File permissions: restricted to current user only
+>
+> On Linux and macOS, `tealc` runs `wg-quick` through `sudo`. Ensure `sudo` can run the command without an interactive password prompt. No elevation is used on Windows.
 
-> [!NOTE]
-> Using `--no-exec`: Shows the file path in manual `wg-quick`/`wireguard` commands for testing
+## Runtime interface file
 
+When the interface starts, `tealc` creates a separate WireGuard runtime configuration at:
 
-## Flags
+```text
+[OS user cache directory]/tealc/[transformed-agent-id].conf
+```
+
+This runtime file is not `tealc.yaml`: it contains the generated interface configuration used by `wg-quick` or WireGuard for the active connection. Its filename uses the first 15 characters of the agent ID. The file is readable and writable only by the current user.
+
+## Options
 
 - `--ranges`: comma-separated IP ranges to route through the WireGuard VPN.
 - `--auto-ranges`: automatically set the ranges from the agent.
-
-> The former `--range` and `--auto-range` spellings still work as aliases.
 - `--loopback`: use the loopback interface with the `240.0.0.0/8` address range.
-- `--exec` / `--no-exec`: Execute WireGuard commands directly (default: execute). Use `--no-exec` to print commands instead of running them.
+- `--exec` / `--no-exec`: execute WireGuard commands directly by default. Use `--no-exec` to print the commands and configuration path without running them.
 - `--port`: local port to bind the WireGuard proxy.
 - `--wg-public-key`: WireGuard public key, passed directly instead of via the generated configuration file.
 - `--wg-private-key`: WireGuard private key, passed directly instead of via the generated configuration file.
 - `--wg-ip`: WireGuard tunnel IP address, passed directly instead of via the generated configuration file.
+
+> [!NOTE]
+>
+> The former `--range` and `--auto-range` spellings remain available as aliases.

@@ -4,30 +4,33 @@ description: Goauld agent WireGuard
 weight: 4
 ---
 
-The agent exposes a virtual WireGuard interface, allowing TCP, UDP, and ICMP (ping) traffic without relying on a SOCKS proxy.
+The agent can expose a virtual WireGuard endpoint for TCP, UDP, and ICMP traffic without relying on a SOCKS proxy. The client creates the local TUN interface and carries its traffic through the existing agent connection.
 
+## Quick usage
 
-The virtual WireGuard interface uses the gVisor network stack ([https://github.com/google/gvisor/tree/go](https://github.com/google/gvisor/tree/go)).
+1. Set `wg-enabled: true` in the agent configuration.
+2. Start the agent and wait for it to register.
+3. Generate and start the client-side interface by following [Client WireGuard]({{< ref "04-client/11-wireguard" >}}).
 
-Each agent gets its own private WireGuard endpoint, tunneled through the existing agent connection: enable it with `--wg-enabled`, then connect a WireGuard client to the port exposed on the client side (see [client/wireguard]({{< ref "04-client/11-wireguard" >}})).
+## How it works
+
+Each agent receives a private WireGuard endpoint implemented with the [gVisor network stack](https://github.com/google/gvisor/tree/go). The endpoint is reached through the existing agent connection; it does not expose a new network listener on the target.
 
 > [!NOTE]
-> The tunnel uses UDP-over-TCP encapsulation, which reduces performance compared to native WireGuard but enables operation over custom transports.
+>
+> WireGuard datagrams are carried over the SSH data connection. This UDP-over-TCP encapsulation can reduce performance compared with native WireGuard, but allows it to work over Goauld's supported transports.
 
+## Limitations
 
 > [!WARNING]
-> The agent runs without privileges and cannot forward raw packets (required for ICMP ping or Nmap SYN scans).
 >
-> When using nmap, choose one of these alternatives:
-> - `nmap --unprivileged`: Disables raw packet features, uses TCP connect scans instead
-> - `nmap -PE`: Uses ICMP echo ping instead of SYN probes for host discovery
+> The agent runs without privileges and cannot forward raw packets required by features such as Nmap SYN scans.
+>
+> When using Nmap, use `nmap --unprivileged` for TCP connect scans. Where ICMP echo is supported, `nmap -PE` can be used for host discovery instead of SYN probes.
 
-## Flags
+## Options
 
-The virtual WireGuard interface is not enabled by default.
+WireGuard is disabled by default.
 
-- `--wg-enabled`: Enable the WireGuard interface
-- `--wg-port`: the remote port the WireGuard interface binds to on the server side (default: `0`, meaning a random port is chosen).
-
-
-See  [client/wireguard]({{< ref "04-client/11-wireguard" >}})
+- `--wg-enabled`: enable the WireGuard endpoint.
+- `--wg-port`: virtual remote port assigned to the endpoint. The default `0` selects a random port.

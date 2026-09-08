@@ -1,6 +1,6 @@
 ---
 title: Server features
-description: "Goauld server component: services, deployment, access control, and more"
+description: 'Goauld server component: services, deployment, access control, and more'
 weight: 3
 ---
 
@@ -14,3 +14,4 @@ This section covers:
 - [Healthcheck]({{< ref "03-server/04-healthcheck" >}}): scripts and tools to verify tunnels are functioning.
 - [Agent downloading]({{< ref "03-server/05-agent_downloading" >}}): serving precompiled agent binaries for download.
 - [Database]({{< ref "03-server/06-database" >}}): how the server persists agent identities and state.
+- [Metrics]({{< ref "03-server/07-metrics" >}}): Prometheus and admin API metrics for agent connections and traffic.

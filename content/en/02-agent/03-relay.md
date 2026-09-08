@@ -4,19 +4,27 @@ description: Goauld agent relaying
 weight: 3
 ---
 
+Agent B can relay connections from Agent A when Agent A cannot reach the server directly, but can reach Agent B, and Agent B can reach the server.
 
-Agent B can relay connections from Agent A when: Agent A cannot reach the server directly, but can reach Agent B, and Agent B can reach the server.
+## Quick usage
 
+1. Enable relay mode on Agent B.
+2. Start Agent B and note its relay port.
+3. Configure Agent A with `--rssh-order=relay` and Agent B's address.
 
-## Configure an agent as a relay
+The relay agent must remain online while the downstream agent is using it.
+
+## Configure the relay agent
 
 - `--relay-enabled`: Enable relay mode on the agent
 - `--relay-port`: Local port the relaying agent listens on for other agents (default: `0` = random port)
 
 > [!NOTE]
+>
 > By default, the relay listens on all interfaces using a randomly assigned port.
 
 To discover the assigned port, check the agent logs:
+
 ```log
 INF agent/agent.go:522 > Relay listening on port Port=57129
 ```
@@ -25,9 +33,7 @@ Or view it in the TUI by pressing `+` to expand agent details.
 
 To use a fixed port instead of a random one, set `--relay-port` to a specific value.
 
-
-
-## Route an agent through a relay
+## Configure the downstream agent
 
 An agent is routed through a relay with two flags:
 
@@ -41,9 +47,11 @@ goauld --rssh-order=relay --server=10.0.0.5:57129
 ```
 
 > [!NOTE]
+>
 > Relay communication requires WebSocket transport, so `--rssh-order=relay` configures both the control socket and the SSH tunnel to use WebSocket automatically. Pass `relay` on its own rather than combining it with other transports in the same `--rssh-order` list.
 
 > [!WARNING]
+>
 > Earlier versions used a dedicated `--relay-addr` flag for this. It has been removed, use `--rssh-order=relay` together with `--server` as shown above.
 
 ## How the relay works

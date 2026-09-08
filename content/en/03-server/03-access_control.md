@@ -6,9 +6,21 @@ weight: 3
 
 Certain components should be accessible only by authorized users: the admin endpoints, the management endpoints, SSH access from the client, and SSH local port forwarding. Two independent mechanisms restrict this access, IP allowlisting and access tokens, described below.
 
+## Recommended setup
+
+For a public deployment:
+
+1. Restrict operator addresses with `allowed-ips`.
+2. Use separate random values for `access-token` and `admin-token`.
+3. Configure `trusted-proxies` only when a reverse proxy is in front of Goauld.
+4. Prefer HTTPS and keep the raw SSH listener private when the deployment does not require direct SSH access.
+
+Access control is fail-closed. Test the configuration from an allowed operator address before removing the current working configuration.
+
 ## IP allowlisting
 
 The server accepts a list of authorized IPs to restrict access to:
+
 - The `/admin/` endpoints
 - The `/manage/` endpoints
 - The `/ssh-ws/` endpoint, when `--ssh-websocket` is enabled
@@ -16,6 +28,7 @@ The server accepts a list of authorized IPs to restrict access to:
 - SSH local port forwarding
 
 > [!WARNING]
+>
 > If the server runs in Docker, preserve the remote IP address. Behind a reverse proxy, `--trusted-proxies` supports the `/admin/`, `/manage/`, and `/ssh-ws/` HTTP endpoints; raw SSH has no equivalent (see [Reverse proxy support](#reverse-proxy-support)).
 
 ### Flags
@@ -25,6 +38,7 @@ The server accepts a list of authorized IPs to restrict access to:
 Both individual IP addresses and CIDR ranges are matched. To allow all IPv4 addresses, set `--allowed-ips=0.0.0.0/0`; to also allow all IPv6 addresses, add `::/0`: `--allowed-ips=0.0.0.0/0,::/0`.
 
 > [!WARNING]
+>
 > Allowlisting is fail-closed: if not configured, all requests are rejected. This applies to all access paths: `/admin/`, `/manage/`, SSH password authentication, and SSH local port forwarding.
 
 ### Reverse proxy support
@@ -40,14 +54,16 @@ By default, `--allowed-ips` is matched against the direct TCP peer address of ea
 Same format as `--allowed-ips`: individual IPs or CIDR ranges. Must include the reverse proxy's own IP/CIDR. Once configured, the proxy's IP itself is never matched against `--allowed-ips`, only whatever it puts in `X-Forwarded-For` is.
 
 > [!NOTE]
+>
 > Leave `--trusted-proxies` unset (the default) for a server directly exposed to the internet. Behavior is then unchanged from before: `X-Forwarded-For` is never consulted, and `--allowed-ips` is matched against the direct TCP peer address.
 
 > [!WARNING]
+>
 > `--trusted-proxies` applies only to the HTTP endpoints above. Direct raw-SSH password authentication and SSH local port forwarding are still restricted by `--allowed-ips`, but always use the TCP peer address; there is no `X-Forwarded-For` equivalent. If the raw SSH listener is behind a proxy or load balancer, `--allowed-ips` sees that proxy's IP. **`--ssh-websocket` is the solution for SSH through such a proxy**: its HTTP(S)-tunneled path is covered by `--trusted-proxies`.
 
 ### SSH over WebSocket
 
-For SSH access (as opposed to `/admin/`/`/manage/`), there is no way to make a raw TCP connection carry a real client IP through a reverse proxy: `--trusted-proxies` cannot help it directly. Instead, `--ssh-websocket` lets SSH traffic tunnel through an HTTP(S) WebSocket endpoint, `/ssh-ws/`, which *is* one of the HTTP endpoints `--allowed-ips`/`--trusted-proxies` gates. Once inside the tunnel, the connection is handed off directly to the same sshd instance direct-TCP clients use, same password auth, same local-port-forwarding-to-agent mechanism, so nothing about the SSH protocol itself changes.
+For SSH access (as opposed to `/admin/`/`/manage/`), there is no way to make a raw TCP connection carry a real client IP through a reverse proxy: `--trusted-proxies` cannot help it directly. Instead, `--ssh-websocket` lets SSH traffic tunnel through an HTTP(S) WebSocket endpoint, `/ssh-ws/`, which _is_ one of the HTTP endpoints `--allowed-ips`/`--trusted-proxies` gates. Once inside the tunnel, the connection is handed off directly to the same sshd instance direct-TCP clients use, same password auth, same local-port-forwarding-to-agent mechanism, so nothing about the SSH protocol itself changes.
 
 #### Flags
 
@@ -56,6 +72,7 @@ For SSH access (as opposed to `/admin/`/`/manage/`), there is no way to make a r
 Disabled by default. Also gated by `--access-token` (the same token used for `/manage/`) in addition to `--allowed-ips`/`--trusted-proxies`.
 
 > [!NOTE]
+>
 > Direct raw-TCP SSH access on `--sshd-listen-addr` keeps working unchanged whether or not `--ssh-websocket` is enabled: this is an additional path in, not a replacement.
 
 See [SSH]({{< ref "04-client/03-ssh" >}}#connecting-over-websocket) for the corresponding client-side `--ws` flag.
@@ -63,29 +80,28 @@ See [SSH]({{< ref "04-client/03-ssh" >}}#connecting-over-websocket) for the corr
 ## Access token
 
 > [!WARNING]
+>
 > Access tokens are fail-closed like IP allowlisting: leaving `--access-token` or `--admin-token` unset does not disable authentication, it rejects every request to the corresponding endpoints instead.
 
 ### User access token
 
-
 The user access token restricts:
-- The `/manage/` endpoints
 
+- The `/manage/` endpoints
 
 #### Flags
 
 - `--access-token=token1,token2`
 
-
 > [!NOTE]
+>
 > Multiple access tokens can be provided, each independently issuable and revocable. All tokens grant identical access; there is no per-token scoping or segmentation of what a given token can do.
-
 
 ### Admin access token
 
 The admin access token restricts:
-- The `/admin/` endpoints
 
+- The `/admin/` endpoints
 
 #### Flags
 
@@ -107,26 +123,27 @@ Authorization: <access-token>:<admin-token>
 
 Protected by the user access token (see [Access token](#access-token)).
 
-| Method | Route                          | Purpose                                             |
-| ------ | ------------------------------- | ---------------------------------------------------- |
-| POST   | `/manage/agent/{id}/kill`       | Kill an agent (accepts the embedded admin token, see above) |
-| GET    | `/manage/agent/{id}`            | Get information about an agent by ID                |
-| GET    | `/manage/agent/by_name/{name}`  | Get information about an agent by name              |
-| GET    | `/manage/agent/`                | List all agents                                     |
-| POST   | `/manage/clearport/`            | Clear remaining connections for a port or an agent  |
-| GET    | `/manage/version/`              | Get the server version                              |
-| POST   | `/manage/agent/{id}/setClipboard` | Set the agent's clipboard content (deprecated, but still reachable) |
-| POST   | `/manage/agent/{id}/getClipboard` | Read the agent's clipboard content (deprecated, but still reachable) |
-| POST   | `/manage/agent/{id}/addWGPeer`  | Add a WireGuard peer to the agent (deprecated, but still reachable) |
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | `/manage/agent/{id}/kill` | Kill an agent (accepts the embedded admin token, see above) |
+| GET | `/manage/agent/{id}` | Get information about an agent by ID |
+| GET | `/manage/agent/by_name/{name}` | Get information about an agent by name |
+| GET | `/manage/agent/` | List all agents |
+| POST | `/manage/clearport/` | Clear remaining connections for a port or an agent |
+| GET | `/manage/version/` | Get the server version |
+| POST | `/manage/agent/{id}/setClipboard` | Set the agent's clipboard content (deprecated, but still reachable) |
+| POST | `/manage/agent/{id}/getClipboard` | Read the agent's clipboard content (deprecated, but still reachable) |
+| POST | `/manage/agent/{id}/addWGPeer` | Add a WireGuard peer to the agent (deprecated, but still reachable) |
 
 ### `/admin/` endpoints
 
 Protected by the admin token (see [Admin access token](#admin-access-token)).
 
-| Method | Route                | Purpose                                             |
-| ------ | --------------------- | ---------------------------------------------------- |
-| GET    | `/admin/config/`      | Get the running configuration (sanitized)           |
-| GET    | `/admin/dump/`        | Dump information for all agents                     |
-| GET    | `/admin/state/`       | Get the full server state (config and agents)       |
-| GET    | `/admin/dump/{id}`    | Dump information for a single agent                 |
-| POST   | `/admin/loglevel/{level}` | Change the server's log level                    |
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/admin/config/` | Get the running configuration (sanitized) |
+| GET | `/admin/dump/` | Dump information for all agents |
+| GET | `/admin/state/` | Get the full server state (config and agents) |
+| GET | `/admin/dump/{id}` | Dump information for a single agent |
+| POST | `/admin/loglevel/{level}` | Change the server's log level |
+| GET | `/admin/metrics/` | Get in-memory per-agent metrics |

@@ -67,7 +67,7 @@
   },
   "private": true,
   "prettier": {
-    "proseWrap": "always",
+    "proseWrap": "never",
     "singleQuote": true
   },
   "cSpell:ignore": ""

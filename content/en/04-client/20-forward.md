@@ -4,17 +4,23 @@ description: Goauld client port, Unix socket, and named pipe forwarding
 weight: 20
 ---
 
-## Forward TCP ports, Unix sockets, or named pipes
+`tealc forward [AGENT_NAME]` forwards traffic between the client and an agent, using the same `-L`/`-R` syntax as OpenSSH. You can also manage forwards interactively in the TUI using `[ctrl+f]` — see [TUI port forwarding]({{< ref "04-client/02-tui" >}}#port-forwarding-menu) for details.
 
-`tealc forward [AGENT_NAME]` forwards traffic between the client and an agent, using the same `-L`/`-R` syntax as OpenSSH. You can also manage forwards interactively in the TUI using `[ctrl+f]` — see [client/tui]({{< ref "04-client/02-tui" >}}#port-forwarding-menu) for details.
+## Prerequisites
+
+The agent must be online with its SSH service enabled. The side that opens a listener must be permitted to bind the requested TCP port, Unix socket, or named pipe.
+
+## Quick usage
 
 ```bash
 tealc forward [AGENT_NAME] -L [bind_addr:]port:host:hostport
 tealc forward [AGENT_NAME] -R [bind_addr:]port:host:hostport
 ```
 
-- `-L` (local forward): the client listens, and forwards each accepted connection to the target through the agent.
-- `-R` (remote forward): the agent listens, and forwards each accepted connection back to the client, which reaches the target from its own side. This is the point of a reverse forward: it works even when the agent itself cannot reach the target.
+## Direction
+
+- `-L` (local forward): the client listens and the agent connects to the target.
+- `-R` (remote forward): the agent listens and the client connects to the target.
 
 Either flag can be repeated to set up several forwards from a single command, and either side of a forward, the bind address or the target, can be a TCP address, a Unix socket path, or (on Windows) a named pipe path, in any combination.
 
@@ -60,4 +66,9 @@ Two `-L` forwards in the same command cannot bind the same local address, whethe
 - A forward's address types are not validated against the agent's OS ahead of time. If a spec asks the agent to do something its OS cannot (for example, listening on a named pipe from a Linux agent), the agent rejects the request and the error is reported back, the same way an incompatible OpenSSH forward would fail.
 
 > [!NOTE]
+>
 > If several forwards are given and one of them fails, the others keep running. The command only reports an overall failure if every forward failed.
+
+## Security notes
+
+Listeners default to `127.0.0.1`. Keep that default unless another host must connect, and verify the effective bind address before exposing a sensitive service. Remove temporary Unix sockets and named pipes after the forwarding command exits if the operating system leaves them behind.

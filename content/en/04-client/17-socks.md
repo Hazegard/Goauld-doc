@@ -6,13 +6,15 @@ weight: 17
 
 `tealc socks` is a shortcut around `tealc ssh` that forwards only the SOCKS and HTTP proxies (no MITM HTTP, no WireGuard), without opening an interactive shell by default.
 
+## Quick usage
+
 ```bash
 tealc socks [AGENT_NAME]
 ```
 
 Like `tealc ssh`, `tealc socks` also accepts additional arguments, but they only reach the underlying SSH command when `--ssh` is active. By default `--ssh` is disabled: only the connection to the Goauld server is made, to forward the proxy ports, so there is no SSH connection for the additional arguments to reach.
 
-## Flags
+## Options
 
 - `--[no-]socks`: Forward the agent's SOCKS proxy to the local host (enabled by default).
 - `--[no-]http`: Forward the agent's HTTP proxy to the local host (enabled by default).

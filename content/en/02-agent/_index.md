@@ -14,3 +14,4 @@ The agent is the component deployed on the target machine. This section covers i
 - [Killswitch]({{< ref "02-agent/06-killswitch" >}}): the failsafe that shuts down the agent after a set number of days.
 - [Connection flow]({{< ref "02-agent/07-connection_flow" >}}): how the control and data sockets are established and maintained.
 - [Working days]({{< ref "02-agent/08-working_days" >}}): scheduling network activity to specific hours and days.
+- [Deployment]({{< ref "02-agent/09-deployment" >}}): building, transferring, starting, and verifying an agent on a target machine.

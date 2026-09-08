@@ -4,49 +4,46 @@ description: Goauld client authentication
 weight: 1
 ---
 
-## User authentication
+Goauld uses separate credentials for the management API, administrative API, agent SSH service, and optional binary downloads. Configure only the credentials required for the operator's role.
 
-To interact with the server, users need an access token.
+## Prerequisites
 
-Provide it via:
-- CLI flag: `--access-token`
-- Configuration file
-- Environment variable
-- Compile-time value
+Obtain the access token from the server administrator. Administrative commands also require an admin token. If the target agent uses a static password, obtain that password through an approved secret-sharing channel.
 
-See [general/variables]({{< ref "01-general/03-variables" >}}) for detailed precedence and configuration options.
+## Quick configuration
 
-
-### Flag
-
-- `--access-token`
+Store normal operator credentials in `$HOME/.config/tealc.yaml`:
 
 ```yaml
-access-token: XXXXX
+access-token: ACCESS_TOKEN_REPLACE_ME
+admin-token: ADMIN_TOKEN_REPLACE_ME
 ```
 
+Omit `admin-token` when the operator does not perform administrative actions. See [Variables]({{< ref "01-general/03-variables" >}}) for CLI, environment, configuration-file, and compile-time precedence.
 
+## Server management authentication
+
+The access token authenticates normal `/manage/` API requests. Supply it with:
+
+- `--access-token ACCESS_TOKEN_REPLACE_ME`
+- `TEALC_ACCESS_TOKEN=ACCESS_TOKEN_REPLACE_ME`
+- `access-token: ACCESS_TOKEN_REPLACE_ME` in `tealc.yaml`
 
 ## Agent authentication
 
-All interaction with the agents (including SSH, SCP/Rsync, Kill/Reset/Delete commands, Clipboard operations, etc.) requires the agent's static password if the agent has one configured, set via the `-P`/`--password` flag. See [agent/password management]({{< ref "02-agent/05-password_management" >}}) for details.
+Commands that open an SSH connection—including SSH, transfers, clipboard, kill, and reset—require the agent's static password when one is configured. Use `-P`/`--password`, enable prompting with `--prompt`, or use a stored per-agent password. See [Password management]({{< ref "02-agent/05-password_management" >}}).
 
-## Admin authentication
+## Administrative authentication
 
-See [server/access control]({{< ref "03-server/03-access_control" >}})
+The admin token authenticates `/admin/` requests and destructive management operations such as deleting an agent record. Supply it with `--admin-token`, `TEALC_ADMIN_TOKEN`, or `admin-token` in `tealc.yaml`. See [Access control]({{< ref "03-server/03-access_control" >}}).
 
-The `--admin-token` restricts access to administrative endpoints (`/admin/`).
+## Binary download authentication
 
-### Flag
+Agent downloads can use a separate HTTP Basic Auth credential. See [Agent downloading]({{< ref "03-server/05-agent_downloading" >}}).
 
-- `--admin-token`
+## Security notes
 
-```yaml
-admin-token: XXXXX
-```
-
-## Agent binaries authentication
-
-See [server/agent downloading]({{< ref "03-server/05-agent_downloading" >}})
-
-
+- Do not place tokens or passwords directly in shared shell history.
+- Restrict permissions on `tealc.yaml` when it contains credentials.
+- Prefer password prompting over a global plaintext agent password.
+- Grant the admin token only to operators who need administrative access.
