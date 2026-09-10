@@ -88,6 +88,8 @@ keepalive: 20
 
 Runtime values override defaults compiled into the binary. See [Variables]({{< ref "01-general/03-variables" >}}) for the complete precedence order.
 
+See [Working days]({{< ref "02-agent/08-working_days" >}}) for weekday and activity-window scheduling, and [Killswitch]({{< ref "02-agent/06-killswitch" >}}) for duration and fixed-date termination rules.
+
 ## Agent compile-time defaults
 
 `tealc compile --env` accepts a separate build-variable file. These variables are embedded into the resulting binary as defaults and are not read from the agent process environment at runtime. Examples include:

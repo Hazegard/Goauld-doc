@@ -151,6 +151,14 @@ quiet: false
 # Restrict agent activity to working days only.
 only-working-days: false
 
+# Weekdays when the agent may be active (monday-sunday or mon-sun).
+working-days:
+- monday
+- tuesday
+- wednesday
+- thursday
+- friday
+
 # Start time of the working day (e.g. '09:00').
 working-day-start: ""
 
@@ -200,9 +208,11 @@ custom-dns-command: ""
 # Number of days before the agent self-terminates (0 = disabled).
 kill-switch: 7
 
+# Calendar date after which the agent self-terminates (YYYY-MM-DD, empty = disabled).
+kill-switch-date: ""
+
 # Local port to expose the browser WS proxy (0 = random).
 browser-proxy-port: 0
 
 # Extra arguments that will be trashed, required when launching the agent in some contexts.
 remaining: []
-
