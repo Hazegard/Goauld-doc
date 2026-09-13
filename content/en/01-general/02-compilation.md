@@ -32,6 +32,12 @@ tealc compile --id agent --goos windows --goarch amd64
 
 The project can also be built using GoReleaser.
 
+When obfuscation is enabled, Garble must be built for the same Go toolchain
+version used by the build. Garble patches parts of the Go linker; a Garble
+binary built against a different patch release can fail with a modified-linker
+or tool-version mismatch. If this occurs, reinstall or rebuild Garble after
+selecting the exact `go version` used for the compilation.
+
 ## Build tags
 
 Some component variants require a Go build tag:

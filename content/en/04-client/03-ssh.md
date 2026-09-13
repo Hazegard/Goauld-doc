@@ -15,6 +15,94 @@ tealc list
 tealc ssh AGENT_NAME
 ```
 
+## Embedded shell
+
+The embedded shell is a simple, stateful REPL implemented inside the agent. It is useful when no native shell is available or when the operator wants predictable in-memory command behavior. It does not launch a separate shell binary for the REPL itself.
+
+The embedded command set is designed to avoid relying on the target's system
+binaries for common shell work. Commands such as `ls`, `cat`, `grep`, `cp`,
+and `tar` run inside the agent process, which reduces external process launches
+and can make routine shell activity less conspicuous to process-level monitoring
+(it is not an invisibility or evasion guarantee).
+
+This also makes the embedded shell useful in constrained environments such as
+distroless containers, minimal images, recovery systems, and hosts where a
+standard shell or core utilities are unavailable. Filesystem access, permissions,
+kernel interfaces, and platform-specific features still depend on what the
+target environment provides.
+
+Select it for one SSH connection with `--shell`:
+
+```bash
+tealc ssh --shell=embedded AGENT_NAME
+```
+
+### Execution modes
+
+`embedded` combines the in-memory command handlers with normal binary lookup through `PATH`:
+
+```bash
+tealc ssh --shell=embedded AGENT_NAME
+```
+
+`embedded-only` disables PATH lookup. Bare command names must be implemented in memory, while explicitly qualified paths remain available:
+
+```bash
+tealc ssh --shell=embedded-only AGENT_NAME
+```
+
+For example, in `embedded-only`:
+
+```text
+ls       # uses the embedded handler
+/bin/ls  # executes the explicitly requested binary
+python3  # rejected unless implemented as an embedded handler
+```
+
+The `embedded-only` name refers specifically to PATH lookup. It does not prohibit an explicitly requested external path. For example, `/bin/ls` or `./tool` can still be executed when the operating system permits it. This is useful when a command is unavailable as an embedded handler but its exact path is known.
+
+### REPL features
+
+The embedded REPL supports:
+
+- shell variables and state across commands;
+- `cd` and a working-directory-aware prompt;
+- pipelines and redirects supported by the embedded interpreter;
+- command history and completion;
+- the `help` command, which lists registered embedded handlers;
+- `man COMMAND`, which shows mvdan's native builtin help or a structured mini-man page for an embedded command, including its synopsis and supported flags; and
+- persistent sessions when used with `--session`.
+
+For example:
+
+```text
+$ man ls
+NAME
+    ls - List directory contents.
+
+SYNOPSIS
+    ls [-a d F h l p Q R S] [FILE]...
+
+DESCRIPTION
+    List directory contents.
+```
+
+For shell builtins such as `break`, `cd`, and `echo`, `man` delegates to the
+mvdan shell's native help database. For registered u-root commands and Goauld
+fallback commands, it displays the embedded mini-man synopsis.
+
+The prompt has this form:
+
+```text
+[Agent_NAME]@goashell:/current/working/directory$
+```
+
+### Limitations
+
+Embedded mode does not provide a PTY to external programs. Full-screen or terminal-dependent programs such as Vim, `top`, `htop`, `tmux`, and interactive terminal UIs are unsupported. Use the default native backend for those programs.
+
+The embedded backend is selected per SSH connection and is not an agent-wide configuration setting. When creating a persistent session, the selected backend becomes part of that session; attaching to an existing session does not change its backend.
+
 Add standard SSH options after the agent name:
 
 ```bash
@@ -122,6 +210,7 @@ SSH-specific options include:
       --proxy                                Use direct STDIN/STDOUT mode for ProxyCommand compatibility ($TEALC_PROXY).
       --log                                  Record the SSH session to a log file ($TEALC_LOG).
       --session                              Select and attach to a persistent shell session ($TEALC_SESSION).
+      --shell=auto                           Remote shell backend: auto, embedded, or embedded-only ($TEALC_SHELL).
   -o, --ssh-opts=SSH-OPTS,...                Additional SSH options (equivalent to '-o')
   -F, --ssh-config-file=STRING               Path to an SSH configuration file to use ($TEALC_SSH_CONFIG_FILE).
 ```
