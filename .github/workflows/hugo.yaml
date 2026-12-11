@@ -13,7 +13,7 @@ env:
 
 jobs:
   deploy:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
     permissions:
@@ -23,22 +23,25 @@ jobs:
         with:
           fetch-depth: 0 # Fetch all history for .GitInfo and .Lastmod
 
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@v3
-        with:
-          hugo-version: '0.155.3'
-          extended: true
-
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '26'
           cache: 'npm'
           cache-dependency-path: '**/package-lock.json'
 
+      # sass-embedded (npm pkg) provides the Dart Sass binary Docsy's SCSS
+      # needs; put node_modules/.bin on PATH for it. hugo-extended is the
+      # pinned Hugo binary — same as local dev and Docker.
+      # bootstrap + @fortawesome are direct dependencies (see package.json):
+      # they feed the module.mounts that map node_modules into the theme's
+      # assets/vendor, and must be installed before the build.
       - run: npm ci
+      - run: echo "$(pwd)/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: sass --version
+      - run: test -f node_modules/bootstrap/scss/bootstrap.scss
       - run: >-
-          hugo --baseURL https://${REPO_OWNER}.github.io/${REPO_NAME}
+          npx hugo-extended --baseURL https://${REPO_OWNER}.github.io/${REPO_NAME}
           --minify
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v4
